@@ -28,7 +28,7 @@ func HistoriesHandler(app *App) func(c echo.Context) error {
 			return err
 		}
 
-		if !authenticated {
+		if !authenticated || !userIDAllowed(app, c, userID, topics...) {
 			return c.String(echo.ErrUnauthorized.Code, echo.ErrUnauthorized.Message)
 		}
 

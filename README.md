@@ -108,6 +108,30 @@ httpAuth:
       username: user
       password: pass
 ```
+
+### Game check of the `userid`
+
+The player routes can also check that the `userid` has the form `<game>:<id>` and that its game is
+the game of the topic (`chat/<game>/room/<room>`). The check runs after the authorization. A batch
+request passes only when all its topics belong to the game of the `userid`.
+
+```
+userid:
+  check:
+    mode: "log" # off, log or enforce
+```
+
+| Mode | Effect |
+|---|---|
+| `off` | The default. The service does not check the game. |
+| `log` | The service counts every check and logs a warning for a refused request. Every request passes. |
+| `enforce` | Same as `log`, but a refused request gets HTTP 401. |
+
+The environment variable is `MQTTHISTORY_USERID_CHECK_MODE`. The service does not start with an unknown mode.
+
+The warning names the two games, the route, the host and the user agent. It never contains the player ID
+or the room. Each process logs one warning for each distinct case, up to 1000 cases.
+
 ## Observability
 
 ### Logs
@@ -134,5 +158,10 @@ The `/metrics` endpoint is served by a **dedicated HTTP server on a separate por
 keeps the metrics endpoint off the public application surface so it can be exposed only to an
 internal scraper.
 
-The currently exported metric is `mqtthistory_http_request_duration_seconds`, a histogram of HTTP
-request durations labelled by `route`, `method`, `status` and `gameID`.
+The service exports two metrics:
+
+- `mqtthistory_http_request_duration_seconds`, a histogram of HTTP request durations labelled by
+  `route`, `method`, `status` and `gameID`.
+- `mqtthistory_userid_check_total`, a counter of the game checks of the `userid` in `log` and `enforce`
+  mode. Its labels are `route` and `result` (`match`, `game_mismatch`, `userid_without_game` or
+  `topic_without_game`).
