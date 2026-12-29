@@ -91,7 +91,7 @@ func userIDAllowed(app *App, c echo.Context, userID string, topics ...string) bo
 
 	request := c.Request()
 	message := fmt.Sprintf(
-		"userid check refused a request: mode=%s result=%s route=%s userid_game=%q userid_parts=%d topic_game=%q host=%q user_agent=%q",
+		"userid check found a mismatch: mode=%s result=%s route=%s userid_game=%q userid_parts=%d topic_game=%q host=%q user_agent=%q",
 		check.Mode, result, route, userGame, len(strings.Split(userID, ":")), topicGame, request.Host(), request.UserAgent())
 	if check.firstOccurrence(message) {
 		logger.Logger.Warning(message)
