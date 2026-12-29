@@ -152,7 +152,7 @@ func (app *App) loadConfiguration() {
 
 func (app *App) configureSentry() {
 	sentryURL := app.Config.GetString("sentry.url")
-	logger.Logger.Info(fmt.Sprintf("Configuring sentry with URL %s", sentryURL))
+	logger.Logger.Info(fmt.Sprintf("Configuring sentry (DSN set: %t)", sentryURL != ""))
 	raven.SetDSN(sentryURL)
 }
 
