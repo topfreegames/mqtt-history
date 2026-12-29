@@ -39,6 +39,22 @@ func GetDefaultTestApp() *app.App {
 	return app
 }
 
+// GetTestAppWithConfig retrieves a test app built with the given config values
+func GetTestAppWithConfig(values map[string]interface{}) *app.App {
+	previous := make(map[string]interface{}, len(values))
+	for key, value := range values {
+		previous[key] = viper.Get(key)
+		viper.Set(key, value)
+	}
+	defer func() {
+		for key, value := range previous {
+			viper.Set(key, value)
+		}
+	}()
+
+	return GetDefaultTestApp()
+}
+
 // Get implements the GET http verb for testing purposes
 func Get(app *app.App, url string, t *testing.T) (int, string) {
 	return doRequest(app, "GET", url, "")

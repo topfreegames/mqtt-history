@@ -26,7 +26,7 @@ func HistoryHandler(app *App) func(c echo.Context) error {
 			"user %s (authenticated=%v) is asking for history for topic %s with args from=%d and limit=%d",
 			userID, authenticated, topic, from, limit)
 
-		if !authenticated {
+		if !authenticated || !userIDAllowed(app, c, userID, topic) {
 			return c.String(echo.ErrUnauthorized.Code, echo.ErrUnauthorized.Message)
 		}
 

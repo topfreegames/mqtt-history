@@ -33,6 +33,15 @@ var ResponseTimeSeconds = promauto.NewHistogramVec(
 	[]string{"route", "method", "status", "gameID"},
 )
 
+// UserIDCheckTotal counts the userid checks of the player routes by result and route.
+var UserIDCheckTotal = promauto.NewCounterVec(
+	prometheus.CounterOpts{
+		Name: "userid_check_total",
+		Help: "Checks of the userid game against the topic game on the player routes.",
+	},
+	[]string{"result", "route"},
+)
+
 // Prometheus is a thin metrics client: the
 // middleware reports through it instead of touching collectors directly, so new
 // metrics can be added here without changing the middleware wiring. A nil
