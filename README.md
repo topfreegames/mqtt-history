@@ -113,7 +113,7 @@ httpAuth:
 
 The player routes can also check that the `userid` has the form `<game>:<id>` and that its game is
 the game of the topic (`chat/<game>/room/<room>`). The check runs after the authorization. A batch
-request passes only when all its topics belong to the game of the `userid`.
+request passes only when all the topics that the user is authorized to read belong to the game of the `userid`.
 
 ```
 userid:
@@ -124,13 +124,14 @@ userid:
 | Mode | Effect |
 |---|---|
 | `off` | The default. The service does not check the game. |
-| `log` | The service counts every check and logs a warning for a refused request. Every request passes. |
-| `enforce` | Same as `log`, but a refused request gets HTTP 401. |
+| `log` | The service counts every check and logs a warning for a mismatch. Every request passes. |
+| `enforce` | Same as `log`, but a mismatch gets HTTP 401. |
 
 The environment variable is `MQTTHISTORY_USERID_CHECK_MODE`. The service does not start with an unknown mode.
 
 The warning names the two games, the route, the host and the user agent. It never contains the player ID
-or the room. Each process logs one warning for each distinct case, up to 1000 cases.
+or the room. Each process logs one warning for each distinct result, route and pair of games, with the host and
+the user agent of the first request. After 1000 warnings, it logs that it reached the limit and logs no more.
 
 ## Observability
 

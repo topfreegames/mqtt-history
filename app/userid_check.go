@@ -33,6 +33,10 @@ type UserIDCheck struct {
 
 func loadUserIDCheck(config *viper.Viper) (*UserIDCheck, error) {
 	mode := config.GetString("userid.check.mode")
+	// YAML reads an unquoted off as the boolean false
+	if mode == "false" {
+		mode = userIDCheckModeOff
+	}
 	switch mode {
 	case userIDCheckModeOff, userIDCheckModeLog, userIDCheckModeEnforce:
 		return &UserIDCheck{Mode: mode, logged: make(map[string]struct{})}, nil
@@ -65,15 +69,15 @@ func checkUserID(userID string, topics []string) (result, userGame, topicGame st
 	return userIDResultMatch, userGame, topicGame
 }
 
-func (check *UserIDCheck) firstOccurrence(message string) bool {
+func (check *UserIDCheck) firstOccurrence(key string) (first, limitReached bool) {
 	check.mu.Lock()
 	defer check.mu.Unlock()
 
-	if _, ok := check.logged[message]; ok || len(check.logged) >= maxLoggedUserIDCases {
-		return false
+	if _, ok := check.logged[key]; ok || len(check.logged) >= maxLoggedUserIDCases {
+		return false, false
 	}
-	check.logged[message] = struct{}{}
-	return true
+	check.logged[key] = struct{}{}
+	return true, len(check.logged) == maxLoggedUserIDCases
 }
 
 func userIDAllowed(app *App, c echo.Context, userID string, topics ...string) bool {
@@ -89,12 +93,15 @@ func userIDAllowed(app *App, c echo.Context, userID string, topics ...string) bo
 		return true
 	}
 
-	request := c.Request()
-	message := fmt.Sprintf(
-		"userid check found a mismatch: mode=%s result=%s route=%s userid_game=%q userid_parts=%d topic_game=%q host=%q user_agent=%q",
-		check.Mode, result, route, userGame, len(strings.Split(userID, ":")), topicGame, request.Host(), request.UserAgent())
-	if check.firstOccurrence(message) {
-		logger.Logger.Warning(message)
+	first, limitReached := check.firstOccurrence(fmt.Sprintf("%s %s %.64q %.64q", result, route, userGame, topicGame))
+	if first {
+		request := c.Request()
+		logger.Logger.Warningf(
+			"userid check found a mismatch: mode=%s result=%s route=%s userid_game=%.64q userid_parts=%d topic_game=%.64q host=%.256q user_agent=%.256q",
+			check.Mode, result, route, userGame, len(strings.Split(userID, ":")), topicGame, request.Host(), request.UserAgent())
+	}
+	if limitReached {
+		logger.Logger.Warningf("userid check logged %d distinct mismatches and logs no more", maxLoggedUserIDCases)
 	}
 
 	return check.Mode != userIDCheckModeEnforce
